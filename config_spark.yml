@@ -1,0 +1,154 @@
+# Reachy Mini Enhanced Configuration
+# RAG + Cloud API Integration
+
+# =============================================================================
+# LLM Configurations
+# =============================================================================
+llms:
+  # Local fast model for chit-chat and simple queries
+  chat_llm:
+    _type: ollama
+    model_name: llama3.1:8b
+    base_url: http://localhost:11434
+    temperature: 0.7
+    max_tokens: 1024
+
+  # Local model for routing decisions
+  router_llm:
+    _type: ollama
+    model_name: llama3.1:8b
+    base_url: http://localhost:11434
+    temperature: 0.1
+    max_tokens: 256
+
+  # Cloud model for complex reasoning (Claude Sonnet via unified gateway)
+  reasoning_llm:
+    _type: openai
+    model_name: claude-sonnet-4-5-20250929
+    base_url: https://www.api.xcmfai.com/v1
+    api_key: sk-ZGrTSvPgWlfPf8IHoyEaRuA40fnms3lISAydbJapyya648Bz
+    temperature: 0.3
+    max_tokens: 4096
+
+  # Local vision model for image understanding
+  vision_llm:
+    _type: ollama
+    model_name: llava:13b
+    base_url: http://localhost:11434
+    temperature: 0.5
+    max_tokens: 2048
+
+  # Local model for RAG-enhanced responses
+  rag_llm:
+    _type: ollama
+    model_name: llama3.1:8b
+    base_url: http://localhost:11434
+    temperature: 0.5
+    max_tokens: 2048
+
+# =============================================================================
+# Embedding Configuration (for RAG)
+# =============================================================================
+embeddings:
+  default:
+    _type: ollama
+    model_name: nomic-embed-text
+    base_url: http://localhost:11434
+
+# =============================================================================
+# Router Configuration
+# =============================================================================
+router:
+  llm: router_llm
+  routes:
+    - name: chit_chat
+      description: "Simple greetings, small talk, casual conversation, hello, hi, how are you, goodbye, thanks"
+      handler: chit_chat_handler
+      llm: chat_llm
+
+    - name: complex_reasoning
+      description: "Complex questions requiring deep analysis, coding help, programming, math problems, logic puzzles, detailed explanations, creative writing, comparing options, step-by-step analysis"
+      handler: complex_reasoning_handler
+      llm: reasoning_llm
+
+    - name: rag_query
+      description: "Questions about personal info, preferences, past conversations, stored documents, 'remember' requests, 'what is my', 'do you remember', personal knowledge"
+      handler: rag_query_handler
+      llm: rag_llm
+
+    - name: image_understanding
+      description: "Questions about visual appearance, environment, what user looks like, camera, video, 'what do you see', 'look at', describe surroundings"
+      handler: image_handler
+      llm: vision_llm
+
+    - name: other
+      description: "Questions needing web search, Wikipedia, current events, tool use, factual lookups, or anything not matching other categories"
+      handler: agent_handler
+      llm: chat_llm
+
+# =============================================================================
+# RAG Configuration
+# =============================================================================
+rag:
+  vector_store:
+    _type: chromadb
+    persist_directory: ./data/chroma_db
+    collection_name: reachy_knowledge
+
+  knowledge_paths:
+    user_preferences: ./data/knowledge/user_preferences.json
+    conversations: ./data/knowledge/conversations.json
+    documents_dir: ./data/knowledge/documents
+
+  retrieval:
+    top_k: 5
+    similarity_threshold: 0.7
+
+# =============================================================================
+# Function Definitions
+# =============================================================================
+functions:
+  rag_search:
+    _type: rag_search
+    description: "Search the personal knowledge base for relevant information"
+
+  rag_store:
+    _type: rag_store
+    description: "Store information in the personal knowledge base"
+
+  web_search:
+    _type: web_search
+    description: "Search the web for current information"
+
+  wikipedia_search:
+    _type: wikipedia_search
+    description: "Search Wikipedia for factual information"
+
+# =============================================================================
+# Agent Configuration
+# =============================================================================
+agent:
+  system_prompt: |
+    You are Reachy, a friendly and helpful personal assistant robot.
+    You have access to various tools and can route queries to specialized handlers.
+    Be conversational, helpful, and remember information the user shares with you.
+
+  memory:
+    enabled: true
+    max_history: 20
+
+# =============================================================================
+# Hardware Configuration (DGX Spark specific)
+# =============================================================================
+hardware:
+  camera:
+    enabled: true
+    device: 0
+
+  microphone:
+    enabled: true
+    device: default
+
+  speaker:
+    enabled: true
+    device: default

@@ -1,0 +1,17 @@
+{
+  "name": null,
+  "nickname": null,
+  "favorite_color": null,
+  "favorite_food": null,
+  "favorite_music": null,
+  "occupation": null,
+  "hobbies": [],
+  "location": null,
+  "timezone": null,
+  "language": "en",
+  "preferences": {
+    "response_style": "friendly",
+    "verbosity": "normal"
+  },
+  "last_updated": null
+}

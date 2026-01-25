@@ -1,0 +1,19 @@
+# Reachy Mini - Enhanced Personal Assistant
+# Requirements for DGX Spark deployment
+
+# Core dependencies
+pyyaml>=6.0
+requests>=2.28.0
+
+# OpenAI-compatible API client (for Claude Sonnet via gateway)
+openai>=1.0.0
+
+# Vector database for RAG
+chromadb>=0.4.0
+
+# Optional: For local embeddings if not using Ollama
+# sentence-transformers>=2.2.0
+
+# Optional: For document processing
+# pypdf>=3.0.0
+# python-docx>=0.8.11
