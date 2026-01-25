@@ -122,7 +122,7 @@ Update `router_agent.py` to use NIM instead of Ollama for vision.
 ## Enhancement 3: Add Claude Sonnet for Complex Reasoning
 
 ### Purpose
-Route coding, math, and complex analysis to Claude Sonnet 4 via xcmfai gateway.
+Route coding, math, and complex analysis to Claude Sonnet 4 via cloud API gateway.
 
 ### Config Changes (`config_spark.yml`)
 
@@ -135,8 +135,8 @@ llms:
    reasoning_llm:
       _type: openai
       model_name: claude-sonnet-4-5-20250929
-      base_url: https://www.api.xcmfai.com/v1
-      api_key: sk-ZGrTSvPgWlfPf8IHoyEaRuA40fnms3lISAydbJapyya648Bz
+      base_url: https://api.anthropic.com/v1  # Or your OpenAI-compatible gateway URL
+      api_key: YOUR_API_KEY_HERE  # Replace with your actual API key
       temperature: 0.3
       max_tokens: 4096
 ```
@@ -151,8 +151,8 @@ from langchain_openai import ChatOpenAI
 # In create_router_agent function, add:
 reasoning_llm = ChatOpenAI(
     model="claude-sonnet-4-5-20250929",
-    base_url="https://www.api.xcmfai.com/v1",
-    api_key="sk-ZGrTSvPgWlfPf8IHoyEaRuA40fnms3lISAydbJapyya648Bz",
+    base_url="https://api.anthropic.com/v1",  # Or your gateway URL
+    api_key="YOUR_API_KEY_HERE",  # Load from config
     temperature=0.3,
 )
 

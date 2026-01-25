@@ -697,7 +697,7 @@ If you don't know something, say so honestly."""
 
         try:
             client = OpenAI(
-                base_url=config.get("base_url", "https://www.api.xcmfai.com/v1"),
+                base_url=config.get("base_url", "https://api.anthropic.com/v1"),
                 api_key=config.get("api_key", "")
             )
 

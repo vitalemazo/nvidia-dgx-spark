@@ -69,7 +69,7 @@ A multi-modal AI assistant running on NVIDIA DGX Spark with smart routing, visio
 │  │  ┌───────────────────┐  │ │  ┌───────────────────┐  │ │ ┌─────────────────┐ ││
 │  │  │  NIM (Port 8003)  │  │ │  │   Claude Sonnet   │  │ │ │ Ollama LLaVA    │ ││
 │  │  │                   │  │ │  │                   │  │ │ │  (Port 11434)   │ ││
-│  │  │  Llama 3.1 8B     │  │ │  │  via xcmfai.com   │  │ │ │                 │ ││
+│  │  │  Llama 3.1 8B     │  │ │  │  via Cloud API    │  │ │ │                 │ ││
 │  │  │                   │  │ │  │  (Cloud API)      │  │ │ │  llava:13b      │ ││
 │  │  │  LOCAL • FAST     │  │ │  │                   │  │ │ │                 │ ││
 │  │  │  ~3 seconds       │  │ │  │  CLOUD • SMART    │  │ │ │  LOCAL • VISION │ ││
@@ -212,7 +212,7 @@ A multi-modal AI assistant running on NVIDIA DGX Spark with smart routing, visio
 |---------|---------|
 | NVIDIA Riva Cloud (grpc.nvcf.nvidia.com) | Speech-to-Text (Parakeet ASR model) |
 | ElevenLabs (api.elevenlabs.io) | Text-to-Speech (Rachel voice) |
-| Claude Sonnet (api.xcmfai.com) | Complex reasoning (coding, math, analysis) |
+| Claude Sonnet (Cloud API) | Complex reasoning (coding, math, analysis) |
 
 ## Directory Structure
 
@@ -245,10 +245,22 @@ A multi-modal AI assistant running on NVIDIA DGX Spark with smart routing, visio
 
 ### Environment Variables (.env)
 
+**IMPORTANT: Never commit your .env file or real API keys to version control!**
+
 ```bash
+# NVIDIA Services
 NVIDIA_API_KEY=nvapi-xxxxx
-ELEVENLABS_API_KEY=sk_xxxxx
 NGC_API_KEY=xxxxx
+
+# Text-to-Speech
+ELEVENLABS_API_KEY=sk_xxxxx
+
+# Cloud LLM for complex reasoning (optional - configure in config_spark.yml)
+# For Claude via Anthropic API:
+ANTHROPIC_API_KEY=sk-ant-xxxxx
+
+# Or for OpenAI-compatible gateways:
+OPENAI_API_KEY=sk-xxxxx
 ```
 
 ### NAT Router Configuration (config_spark.yml)
@@ -267,8 +279,8 @@ llms:
   reasoning_llm:
     _type: openai
     model_name: claude-sonnet-4-5-20250929
-    base_url: https://www.api.xcmfai.com/v1
-    api_key: sk-xxxxx
+    base_url: https://api.anthropic.com/v1  # Or your OpenAI-compatible gateway
+    api_key: YOUR_API_KEY_HERE  # Replace with your actual API key
     temperature: 0.3
     max_tokens: 4096
 
