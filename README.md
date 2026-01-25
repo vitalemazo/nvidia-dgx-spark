@@ -12,6 +12,70 @@ A multi-modal AI assistant running on NVIDIA DGX Spark with smart routing, visio
 - **Natural Voice** - ElevenLabs TTS with Rachel voice
 - **GPU-Accelerated STT** - NVIDIA Riva Parakeet ASR
 
+## Vision Capabilities
+
+Reachy uses the LLaVA 13B vision model running locally on Ollama to understand and describe what it sees through the camera. The system processes camera frames in real-time and can:
+
+### Object Recognition & Description
+Reachy can identify and describe objects with remarkable detail:
+
+![Object Description Example](images/Screenshot%202026-01-24%20at%206.07.13%20PM.png)
+
+**User**: "Okay. Describe this."
+
+**Reachy**: "The mug you are holding has a warm and festive design on it. It features holiday phrases such as 'Happy Holidays,' 'You You,' 'Wish Me Luck in My New Year's Resolutions,' 'I Love the Holidays,' and 'Merry Christmas.' There is also an image of a poinsettia plant, which is a traditional symbol of the holiday season. The mug itself appears to be ceramic and is being held with both hands."
+
+### Environment & Scene Understanding
+Reachy can analyze the surroundings and provide context-aware descriptions:
+
+![Environment Recognition Example](images/Screenshot%202026-01-24%20at%208.10.13%20PM.png)
+
+**User**: "What do you see?"
+
+**Reachy**: "Hello there! It seems like we're having a video call, is that correct? Can I help with anything specific?"
+
+**User**: "Well, tell me what you see."
+
+**Reachy**: "As an AI assistant viewing the image, I can see a person sitting at a table or desk inside a room. The individual is wearing a red t-shirt and has a bald head. There's a framed picture hanging on the wall in the background. The setting appears to be a typical indoor office or home environment."
+
+### Gesture & Hand Recognition
+Reachy can count fingers and understand hand gestures:
+
+![Finger Counting Example](images/Screenshot%202026-01-24%20at%208.22.20%20PM.png)
+
+**User**: "How many fingers do I have up?"
+
+**Reachy**: "This image shows a man who appears to be sitting down with his right hand raised while making an 'OK' or a calming gesture with open palm and fingers extended. He seems to be engaged in a conversation or interaction where he wants to signal that something is acceptable or under control. It looks like someone taking the photo may be doing so remotely, possibly through a video call or a similar mode of communication, as indicated by the low image quality and the presence of what appears to be another person on the left edge."
+
+**User**: "How many fingers are up on my hand?"
+
+**Reachy**: "You're holding out five fingers, which could represent your age or a symbolic gesture to signify 'stop' when communicating."
+
+### Clothing & Personal Appearance Detection
+Reachy can identify what people are wearing and describe their appearance:
+
+![Clothing Detection Example](images/Screenshot%202026-01-24%20at%209.18.28%20PM.png)
+
+**User**: "(clears throat) Can you see me? What am I wearing?"
+
+**Reachy**: "Hello! Yes, I can see you, and you're wearing a red shirt with some sort of logo on it. Is there something specific you'd like to talk about or ask for help with?"
+
+**User**: "Can you describe the scenery behind me?"
+
+**Reachy**: "Behind you is a wall adorned with several pictures, adding a personal touch to your space."
+
+### How Vision Routing Works
+
+The vision system is automatically triggered when:
+1. **Camera image is present** in the request
+2. **Vision keywords detected** such as "what do you see", "describe", "look at", "camera", "what am I wearing"
+3. **Gesture queries** like "how many fingers", "what's this", "show you"
+
+The router analyzes the query and, if vision-related, sends both the text and camera frame to the LLaVA 13B model running locally on Ollama (port 11434). This provides:
+- **Privacy**: All vision processing happens locally on the DGX Spark
+- **Speed**: ~5-8 seconds for detailed descriptions
+- **Accuracy**: Can read text, count objects, identify people, and understand complex scenes
+
 ## Architecture
 
 ```
