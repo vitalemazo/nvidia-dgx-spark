@@ -19,7 +19,7 @@ Reachy uses the LLaVA 13B vision model running locally on Ollama to understand a
 ### Object Recognition & Description
 Reachy can identify and describe objects with remarkable detail:
 
-![Object Description Example](images/Screenshot%202026-01-24%20at%206.07.13%20PM.png)
+![Object Description Example](images/vision-object-description.png)
 
 **User**: "Okay. Describe this."
 
@@ -28,7 +28,7 @@ Reachy can identify and describe objects with remarkable detail:
 ### Environment & Scene Understanding
 Reachy can analyze the surroundings and provide context-aware descriptions:
 
-![Environment Recognition Example](images/Screenshot%202026-01-24%20at%208.10.13%20PM.png)
+![Environment Recognition Example](images/vision-environment-recognition.png)
 
 **User**: "What do you see?"
 
@@ -41,7 +41,7 @@ Reachy can analyze the surroundings and provide context-aware descriptions:
 ### Gesture & Hand Recognition
 Reachy can count fingers and understand hand gestures:
 
-![Finger Counting Example](images/Screenshot%202026-01-24%20at%208.22.20%20PM.png)
+![Finger Counting Example](images/vision-finger-counting.png)
 
 **User**: "How many fingers do I have up?"
 
@@ -54,7 +54,7 @@ Reachy can count fingers and understand hand gestures:
 ### Clothing & Personal Appearance Detection
 Reachy can identify what people are wearing and describe their appearance:
 
-![Clothing Detection Example](images/Screenshot%202026-01-24%20at%209.18.28%20PM.png)
+![Clothing Detection Example](images/vision-clothing-detection.png)
 
 **User**: "(clears throat) Can you see me? What am I wearing?"
 
