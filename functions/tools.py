@@ -7,13 +7,12 @@ Provides actual real-time data:
 - Web search capabilities
 """
 
-import json
 from datetime import datetime
-from typing import Optional
 from zoneinfo import ZoneInfo
 
 try:
     import requests
+
     REQUESTS_AVAILABLE = True
 except ImportError:
     REQUESTS_AVAILABLE = False
@@ -25,7 +24,6 @@ US_STATE_TIMEZONES = {
     "texas": "America/Chicago",  # Most of Texas (Central)
     "tx": "America/Chicago",
     "el paso": "America/Denver",  # El Paso area (Mountain)
-
     # Other states for reference
     "california": "America/Los_Angeles",
     "ca": "America/Los_Angeles",
@@ -62,7 +60,6 @@ CITY_TIMEZONES = {
     "san antonio": "America/Chicago",
     "fort worth": "America/Chicago",
     "el paso": "America/Denver",  # Mountain time
-
     # Other major cities
     "los angeles": "America/Los_Angeles",
     "new york": "America/New_York",
@@ -112,7 +109,9 @@ class RealWorldTools:
             for state, tz in US_STATE_TIMEZONES.items():
                 if state in location_lower:
                     timezone = tz
-                    self.user_location = state.title() if len(state) > 2 else state.upper()
+                    self.user_location = (
+                        state.title() if len(state) > 2 else state.upper()
+                    )
                     break
 
         # Try direct timezone string
@@ -130,13 +129,13 @@ class RealWorldTools:
                 "status": "success",
                 "location": self.user_location,
                 "timezone": timezone,
-                "current_time": self.get_current_time()["formatted"]
+                "current_time": self.get_current_time()["formatted"],
             }
         else:
             return {
                 "status": "unknown",
                 "message": f"Could not determine timezone for '{location}'. Using system default.",
-                "location": location
+                "location": location,
             }
 
     def get_current_time(self, timezone: str = None) -> dict:
@@ -169,7 +168,7 @@ class RealWorldTools:
             "day": now.strftime("%A"),
             "timezone": tz_str,
             "formatted": f"{now.strftime('%I:%M %p')} on {now.strftime('%A, %B %d, %Y')}",
-            "iso": now.isoformat()
+            "iso": now.isoformat(),
         }
 
     def get_current_date(self) -> dict:
@@ -178,7 +177,7 @@ class RealWorldTools:
         return {
             "date": time_info["date"],
             "day": time_info["day"],
-            "timezone": time_info["timezone"]
+            "timezone": time_info["timezone"],
         }
 
     def validate_clock_time(self, observed_time: str, location: str = None) -> dict:
@@ -195,7 +194,7 @@ class RealWorldTools:
         import re
 
         # Parse observed time
-        time_pattern = r'(\d{1,2}):(\d{2})\s*(am|pm|AM|PM)?'
+        time_pattern = r"(\d{1,2}):(\d{2})\s*(am|pm|AM|PM)?"
         match = re.search(time_pattern, observed_time)
 
         if not match:
@@ -206,9 +205,9 @@ class RealWorldTools:
         period = match.group(3)
 
         # Convert to 24-hour if needed
-        if period and period.lower() == 'pm' and hour < 12:
+        if period and period.lower() == "pm" and hour < 12:
             hour += 12
-        elif period and period.lower() == 'am' and hour == 12:
+        elif period and period.lower() == "am" and hour == 12:
             hour = 0
 
         # Get expected time for location
@@ -216,8 +215,16 @@ class RealWorldTools:
             self.set_user_location(location)
 
         current = self.get_current_time()
-        current_hour = int(datetime.now(ZoneInfo(self.user_timezone) if self.user_timezone else None).strftime("%H"))
-        current_minute = int(datetime.now(ZoneInfo(self.user_timezone) if self.user_timezone else None).strftime("%M"))
+        current_hour = int(
+            datetime.now(
+                ZoneInfo(self.user_timezone) if self.user_timezone else None
+            ).strftime("%H")
+        )
+        current_minute = int(
+            datetime.now(
+                ZoneInfo(self.user_timezone) if self.user_timezone else None
+            ).strftime("%M")
+        )
 
         # Calculate difference
         diff_minutes = abs((hour * 60 + minute) - (current_hour * 60 + current_minute))
@@ -228,7 +235,7 @@ class RealWorldTools:
                 "message": f"The clock shows the correct time for {self.user_location or 'your location'}",
                 "observed": observed_time,
                 "expected": current["time"],
-                "timezone": current["timezone"]
+                "timezone": current["timezone"],
             }
         elif diff_minutes <= 60:
             return {
@@ -236,7 +243,7 @@ class RealWorldTools:
                 "message": f"The clock is about {diff_minutes} minutes off from the current time",
                 "observed": observed_time,
                 "expected": current["time"],
-                "difference_minutes": diff_minutes
+                "difference_minutes": diff_minutes,
             }
         else:
             # Check if it might be a different timezone
@@ -246,7 +253,7 @@ class RealWorldTools:
                 "message": f"The clock appears to be {hours_off} hour(s) off. It might be set to a different timezone.",
                 "observed": observed_time,
                 "expected": current["time"],
-                "hours_difference": hours_off
+                "hours_difference": hours_off,
             }
 
     def get_weather(self, location: str = None) -> dict:
@@ -270,15 +277,26 @@ class RealWorldTools:
         try:
             # Clean location - remove state abbreviations and extra words
             import re
-            clean_location = re.sub(r',?\s*(TX|Texas|CA|California|NY|New York).*', '', location, flags=re.IGNORECASE)
+
+            clean_location = re.sub(
+                r",?\s*(TX|Texas|CA|California|NY|New York).*",
+                "",
+                location,
+                flags=re.IGNORECASE,
+            )
             clean_location = clean_location.strip() or location
 
             # Get coordinates from location name (using Open-Meteo geocoding)
-            geo_url = f"https://geocoding-api.open-meteo.com/v1/search"
+            geo_url = "https://geocoding-api.open-meteo.com/v1/search"
             geo_response = requests.get(
                 geo_url,
-                params={"name": clean_location, "count": 1, "language": "en", "format": "json"},
-                timeout=10
+                params={
+                    "name": clean_location,
+                    "count": 1,
+                    "language": "en",
+                    "format": "json",
+                },
+                timeout=10,
             )
 
             if geo_response.status_code != 200:
@@ -290,7 +308,7 @@ class RealWorldTools:
                 geo_response = requests.get(
                     geo_url,
                     params={"name": location.split(",")[0].strip(), "count": 1},
-                    timeout=10
+                    timeout=10,
                 )
                 geo_data = geo_response.json()
                 if not geo_data.get("results"):
@@ -299,7 +317,7 @@ class RealWorldTools:
             result = geo_data["results"][0]
             lat, lon = result["latitude"], result["longitude"]
             location_name = f"{result.get('name', location)}"
-            if result.get('admin1'):
+            if result.get("admin1"):
                 location_name += f", {result['admin1']}"
 
             # Get weather
@@ -311,9 +329,9 @@ class RealWorldTools:
                     "longitude": lon,
                     "current": "temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m",
                     "temperature_unit": "fahrenheit",
-                    "wind_speed_unit": "mph"
+                    "wind_speed_unit": "mph",
                 },
-                timeout=10
+                timeout=10,
             )
 
             if weather_response.status_code != 200:
@@ -346,7 +364,7 @@ class RealWorldTools:
             }
 
             code = current.get("weather_code", 0)
-            temp = current.get('temperature_2m', 'N/A')
+            temp = current.get("temperature_2m", "N/A")
 
             return {
                 "location": location_name,
@@ -354,7 +372,7 @@ class RealWorldTools:
                 "temperature_value": temp,
                 "humidity": f"{current.get('relative_humidity_2m', 'N/A')}%",
                 "conditions": weather_codes.get(code, "Unknown"),
-                "wind_speed": f"{current.get('wind_speed_10m', 'N/A')} mph"
+                "wind_speed": f"{current.get('wind_speed_10m', 'N/A')} mph",
             }
 
         except Exception as e:
@@ -439,7 +457,7 @@ class LiveDataTools:
                 "https://html.duckduckgo.com/html/",
                 params={"q": query},
                 headers=headers,
-                timeout=10
+                timeout=10,
             )
 
             if response.status_code != 200:
@@ -450,7 +468,9 @@ class LiveDataTools:
             import re
 
             # Find result blocks
-            result_pattern = r'<a rel="nofollow" class="result__a" href="([^"]+)"[^>]*>([^<]+)</a>'
+            result_pattern = (
+                r'<a rel="nofollow" class="result__a" href="([^"]+)"[^>]*>([^<]+)</a>'
+            )
             snippet_pattern = r'<a class="result__snippet"[^>]*>([^<]+)</a>'
 
             links = re.findall(result_pattern, response.text)
@@ -460,7 +480,7 @@ class LiveDataTools:
                 result = {
                     "title": title.strip(),
                     "url": url,
-                    "snippet": snippets[i].strip() if i < len(snippets) else ""
+                    "snippet": snippets[i].strip() if i < len(snippets) else "",
                 }
                 results.append(result)
 
@@ -498,21 +518,18 @@ class LiveDataTools:
 
             # Parse RSS
             import re
+
             items = re.findall(
-                r'<item>.*?<title>([^<]+)</title>.*?<link>([^<]+)</link>.*?<pubDate>([^<]+)</pubDate>.*?</item>',
+                r"<item>.*?<title>([^<]+)</title>.*?<link>([^<]+)</link>.*?<pubDate>([^<]+)</pubDate>.*?</item>",
                 response.text,
-                re.DOTALL
+                re.DOTALL,
             )
 
             results = []
             for title, link, pub_date in items[:10]:
                 # Clean HTML entities
                 title = title.replace("&amp;", "&").replace("&quot;", '"')
-                results.append({
-                    "title": title,
-                    "url": link,
-                    "published": pub_date
-                })
+                results.append({"title": title, "url": link, "published": pub_date})
 
             return results if results else [{"message": "No news found"}]
 
@@ -556,7 +573,7 @@ class LiveDataTools:
                 "previous_close": meta.get("previousClose", "N/A"),
                 "currency": meta.get("currency", "USD"),
                 "exchange": meta.get("exchangeName", ""),
-                "market_state": meta.get("marketState", "")
+                "market_state": meta.get("marketState", ""),
             }
 
         except Exception as e:
@@ -580,11 +597,11 @@ class LiveDataTools:
         try:
             coin = coin.lower().strip()
 
-            url = f"https://api.coingecko.com/api/v3/simple/price"
+            url = "https://api.coingecko.com/api/v3/simple/price"
             params = {
                 "ids": coin,
                 "vs_currencies": "usd",
-                "include_24hr_change": "true"
+                "include_24hr_change": "true",
             }
 
             response = requests.get(url, params=params, timeout=10)
@@ -600,7 +617,7 @@ class LiveDataTools:
             return {
                 "coin": coin.title(),
                 "price_usd": f"${data[coin]['usd']:,.2f}",
-                "change_24h": f"{data[coin].get('usd_24h_change', 0):.2f}%"
+                "change_24h": f"{data[coin].get('usd_24h_change', 0):.2f}%",
             }
 
         except Exception as e:
@@ -626,7 +643,7 @@ class LiveDataTools:
             url = f"https://en.wikipedia.org/api/rest_v1/page/summary/{topic_clean}"
             headers = {
                 "User-Agent": "ReachyAssistant/1.0",
-                "Accept": "application/json"
+                "Accept": "application/json",
             }
 
             response = requests.get(url, headers=headers, timeout=10)
@@ -641,10 +658,10 @@ class LiveDataTools:
                         "list": "search",
                         "srsearch": topic,
                         "format": "json",
-                        "srlimit": 1
+                        "srlimit": 1,
                     },
                     headers=headers,
-                    timeout=10
+                    timeout=10,
                 )
 
                 if search_response.status_code == 200:
@@ -656,7 +673,7 @@ class LiveDataTools:
                         response = requests.get(
                             f"https://en.wikipedia.org/api/rest_v1/page/summary/{found_title}",
                             headers=headers,
-                            timeout=10
+                            timeout=10,
                         )
 
             if response.status_code == 404:
@@ -670,7 +687,7 @@ class LiveDataTools:
             return {
                 "title": data.get("title", topic),
                 "summary": data.get("extract", "No summary available"),
-                "url": data.get("content_urls", {}).get("desktop", {}).get("page", "")
+                "url": data.get("content_urls", {}).get("desktop", {}).get("page", ""),
             }
 
         except Exception as e:

@@ -7,7 +7,6 @@ Tests:
 3. Cloud API connectivity (Claude Sonnet)
 """
 
-import json
 import yaml
 from pathlib import Path
 
@@ -75,7 +74,9 @@ def test_router():
             print(f"  {match} '{query[:40]}...' → {predicted}")
 
     accuracy = results["correct"] / results["total"] * 100
-    print(f"\n[RESULT] Accuracy: {results['correct']}/{results['total']} ({accuracy:.1f}%)")
+    print(
+        f"\n[RESULT] Accuracy: {results['correct']}/{results['total']} ({accuracy:.1f}%)"
+    )
 
 
 def test_rag():

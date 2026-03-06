@@ -38,18 +38,15 @@ __all__ = [
     # Router
     "Router",
     "classify_query",
-
     # Router Agent
     "RouterAgent",
     "create_router_agent",
-
     # RAG
     "RAGSearchFunction",
     "create_rag_function",
     "rag_search",
     "rag_store",
     "rag_store_preference",
-
     # Real-world tools
     "RealWorldTools",
     "get_tools",
@@ -58,7 +55,6 @@ __all__ = [
     "set_location",
     "get_weather",
     "validate_clock",
-
     # Live data tools
     "LiveDataTools",
     "get_live_data",

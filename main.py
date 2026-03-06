@@ -10,7 +10,7 @@ Main entry point for the Reachy personal assistant with:
 import yaml
 from pathlib import Path
 
-from functions import RouterAgent, create_router_agent
+from functions import create_router_agent
 
 
 def load_config(config_path: str = "config_spark.yml") -> dict:
@@ -80,7 +80,9 @@ def main():
             result = agent.process(query)
 
             # Display response
-            print(f"Reachy [{result['route']} → {result['model']}]: {result['response']}")
+            print(
+                f"Reachy [{result['route']} → {result['model']}]: {result['response']}"
+            )
             print()
 
         except KeyboardInterrupt:

@@ -6,7 +6,6 @@ using ChromaDB for vector storage and Ollama embeddings.
 """
 
 import json
-import os
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Optional
@@ -14,6 +13,7 @@ from typing import Any, Optional
 try:
     import chromadb
     from chromadb.config import Settings
+
     CHROMADB_AVAILABLE = True
 except ImportError:
     CHROMADB_AVAILABLE = False
@@ -21,6 +21,7 @@ except ImportError:
 
 try:
     import requests
+
     REQUESTS_AVAILABLE = True
 except ImportError:
     REQUESTS_AVAILABLE = False
@@ -29,7 +30,11 @@ except ImportError:
 class OllamaEmbeddingFunction:
     """Custom embedding function using Ollama's embedding API."""
 
-    def __init__(self, model_name: str = "nomic-embed-text", base_url: str = "http://localhost:11434"):
+    def __init__(
+        self,
+        model_name: str = "nomic-embed-text",
+        base_url: str = "http://localhost:11434",
+    ):
         self.model_name = model_name
         self.base_url = base_url.rstrip("/")
 
@@ -39,7 +44,7 @@ class OllamaEmbeddingFunction:
         for text in input:
             response = requests.post(
                 f"{self.base_url}/api/embeddings",
-                json={"model": self.model_name, "prompt": text}
+                json={"model": self.model_name, "prompt": text},
             )
             if response.status_code == 200:
                 embeddings.append(response.json()["embedding"])
@@ -68,7 +73,9 @@ class RAGSearchFunction:
         rag_config = config.get("rag", {})
         vector_config = rag_config.get("vector_store", {})
 
-        self.persist_dir = self.base_path / vector_config.get("persist_directory", "./data/chroma_db")
+        self.persist_dir = self.base_path / vector_config.get(
+            "persist_directory", "./data/chroma_db"
+        )
         self.collection_name = vector_config.get("collection_name", "reachy_knowledge")
 
         # Knowledge paths
@@ -111,21 +118,19 @@ class RAGSearchFunction:
 
         # Create ChromaDB client with persistence
         self.client = chromadb.PersistentClient(
-            path=str(self.persist_dir),
-            settings=Settings(anonymized_telemetry=False)
+            path=str(self.persist_dir), settings=Settings(anonymized_telemetry=False)
         )
 
         # Create embedding function
         self.embedding_fn = OllamaEmbeddingFunction(
-            model_name=self.embed_model,
-            base_url=self.embed_url
+            model_name=self.embed_model, base_url=self.embed_url
         )
 
         # Get or create collection
         self.collection = self.client.get_or_create_collection(
             name=self.collection_name,
             embedding_function=self.embedding_fn,
-            metadata={"description": "Reachy personal knowledge base"}
+            metadata={"description": "Reachy personal knowledge base"},
         )
 
     def _load_knowledge_files(self):
@@ -157,7 +162,9 @@ class RAGSearchFunction:
                     self.collection.add(
                         documents=[doc_text],
                         ids=[doc_id],
-                        metadatas=[{"type": "preference", "key": key, "value": str(value)}]
+                        metadatas=[
+                            {"type": "preference", "key": key, "value": str(value)}
+                        ],
                     )
 
     def _index_conversations(self):
@@ -169,7 +176,9 @@ class RAGSearchFunction:
             conversations = json.load(f)
 
         for i, conv in enumerate(conversations.get("important", [])):
-            doc_text = f"Past conversation: {conv.get('summary', conv.get('content', ''))}"
+            doc_text = (
+                f"Past conversation: {conv.get('summary', conv.get('content', ''))}"
+            )
             doc_id = f"conv_{i}"
 
             existing = self.collection.get(ids=[doc_id])
@@ -177,14 +186,18 @@ class RAGSearchFunction:
                 self.collection.add(
                     documents=[doc_text],
                     ids=[doc_id],
-                    metadatas=[{
-                        "type": "conversation",
-                        "timestamp": conv.get("timestamp", ""),
-                        "topic": conv.get("topic", "general")
-                    }]
+                    metadatas=[
+                        {
+                            "type": "conversation",
+                            "timestamp": conv.get("timestamp", ""),
+                            "topic": conv.get("topic", "general"),
+                        }
+                    ],
                 )
 
-    def search(self, query: str, n_results: int = None, filter_type: str = None) -> list[dict]:
+    def search(
+        self, query: str, n_results: int = None, filter_type: str = None
+    ) -> list[dict]:
         """
         Search the knowledge base for relevant information.
 
@@ -197,7 +210,9 @@ class RAGSearchFunction:
             List of relevant documents with metadata
         """
         if not self.collection:
-            return [{"error": "ChromaDB not available. Install with: pip install chromadb"}]
+            return [
+                {"error": "ChromaDB not available. Install with: pip install chromadb"}
+            ]
 
         n_results = n_results or self.top_k
 
@@ -211,7 +226,7 @@ class RAGSearchFunction:
                 query_texts=[query],
                 n_results=n_results,
                 where=where,
-                include=["documents", "metadatas", "distances"]
+                include=["documents", "metadatas", "distances"],
             )
 
             # Format results
@@ -222,18 +237,28 @@ class RAGSearchFunction:
                 similarity = 1 / (1 + distance)
 
                 if similarity >= self.similarity_threshold:
-                    formatted.append({
-                        "content": doc,
-                        "metadata": results["metadatas"][0][i] if results["metadatas"] else {},
-                        "similarity": round(similarity, 3)
-                    })
+                    formatted.append(
+                        {
+                            "content": doc,
+                            "metadata": results["metadatas"][0][i]
+                            if results["metadatas"]
+                            else {},
+                            "similarity": round(similarity, 3),
+                        }
+                    )
 
-            return formatted if formatted else [{"message": "No relevant information found"}]
+            return (
+                formatted
+                if formatted
+                else [{"message": "No relevant information found"}]
+            )
 
         except Exception as e:
             return [{"error": f"Search failed: {str(e)}"}]
 
-    def store(self, content: str, doc_type: str = "memory", metadata: dict = None) -> dict:
+    def store(
+        self, content: str, doc_type: str = "memory", metadata: dict = None
+    ) -> dict:
         """
         Store information in the knowledge base.
 
@@ -260,19 +285,17 @@ class RAGSearchFunction:
             meta["stored_at"] = timestamp
 
             # Add to collection
-            self.collection.add(
-                documents=[content],
-                ids=[doc_id],
-                metadatas=[meta]
-            )
+            self.collection.add(documents=[content], ids=[doc_id], metadatas=[meta])
 
             # Also persist to JSON files for backup
             self._persist_to_json(content, doc_type, meta)
 
             return {
                 "status": "success",
-                "message": f"Stored: {content[:50]}..." if len(content) > 50 else f"Stored: {content}",
-                "id": doc_id
+                "message": f"Stored: {content[:50]}..."
+                if len(content) > 50
+                else f"Stored: {content}",
+                "id": doc_id,
             }
 
         except Exception as e:
@@ -291,7 +314,9 @@ class RAGSearchFunction:
         """
         # Store in vector DB
         content = f"User preference: {key} is {value}"
-        result = self.store(content, doc_type="preference", metadata={"key": key, "value": str(value)})
+        result = self.store(
+            content, doc_type="preference", metadata={"key": key, "value": str(value)}
+        )
 
         # Also update JSON file
         prefs = {}
@@ -320,7 +345,11 @@ class RAGSearchFunction:
             Status of the storage operation
         """
         content = f"Past conversation about {topic}: {summary}"
-        return self.store(content, doc_type="conversation", metadata={"topic": topic, "summary": summary})
+        return self.store(
+            content,
+            doc_type="conversation",
+            metadata={"topic": topic, "summary": summary},
+        )
 
     def _persist_to_json(self, content: str, doc_type: str, metadata: dict):
         """Persist stored content to JSON backup files."""
@@ -331,12 +360,14 @@ class RAGSearchFunction:
                 with open(self.conversations_path, "r") as f:
                     convs = json.load(f)
 
-            convs["important"].append({
-                "content": content,
-                "timestamp": metadata.get("timestamp"),
-                "topic": metadata.get("topic", "general"),
-                "summary": metadata.get("summary", content[:100])
-            })
+            convs["important"].append(
+                {
+                    "content": content,
+                    "timestamp": metadata.get("timestamp"),
+                    "topic": metadata.get("topic", "general"),
+                    "summary": metadata.get("summary", content[:100]),
+                }
+            )
 
             # Keep only last 100 conversations
             convs["important"] = convs["important"][-100:]
@@ -389,24 +420,28 @@ class RAGSearchFunction:
                 self.collection.add(
                     documents=[chunk],
                     ids=[chunk_id],
-                    metadatas=[{
-                        "type": "document",
-                        "source": str(file_path),
-                        "name": doc_name,
-                        "chunk": i
-                    }]
+                    metadatas=[
+                        {
+                            "type": "document",
+                            "source": str(file_path),
+                            "name": doc_name,
+                            "chunk": i,
+                        }
+                    ],
                 )
 
             return {
                 "status": "success",
                 "message": f"Indexed document: {doc_name}",
-                "chunks": len(chunks)
+                "chunks": len(chunks),
             }
 
         except Exception as e:
             return {"error": f"Failed to index document: {str(e)}"}
 
-    def _chunk_text(self, text: str, max_length: int = 1000, overlap: int = 100) -> list[str]:
+    def _chunk_text(
+        self, text: str, max_length: int = 1000, overlap: int = 100
+    ) -> list[str]:
         """Split text into overlapping chunks."""
         if len(text) <= max_length:
             return [text]

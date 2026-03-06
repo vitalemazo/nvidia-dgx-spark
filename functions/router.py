@@ -14,6 +14,7 @@ from typing import Optional
 
 try:
     import requests
+
     REQUESTS_AVAILABLE = True
 except ImportError:
     REQUESTS_AVAILABLE = False
@@ -32,7 +33,7 @@ class Router:
         "complex_reasoning",
         "rag_query",
         "image_understanding",
-        "other"
+        "other",
     ]
 
     # Keyword patterns for fallback classification
@@ -105,7 +106,7 @@ class Router:
             # News
             r"news",
             r"headlines",
-        ]
+        ],
     }
 
     def __init__(self, config: dict):
@@ -137,7 +138,7 @@ class Router:
                 "- complex_reasoning: Complex questions requiring deep analysis, coding, math, logic puzzles",
                 "- rag_query: Questions about personal info, preferences, memories, stored documents",
                 "- image_understanding: Questions about visual content, camera, what you see",
-                "- other: Web search, Wikipedia, current events, tool use"
+                "- other: Web search, Wikipedia, current events, tool use",
             ]
 
         return "\n".join(descriptions)
@@ -155,7 +156,14 @@ class Router:
         """
         # Quick check: if image is present and query is about vision
         if image_present:
-            vision_keywords = ["see", "look", "view", "show", "describe", "what is this"]
+            vision_keywords = [
+                "see",
+                "look",
+                "view",
+                "show",
+                "describe",
+                "what is this",
+            ]
             if any(kw in query.lower() for kw in vision_keywords):
                 return "image_understanding"
 
@@ -200,7 +208,14 @@ class Router:
 
         # Explicit code keywords → complex_reasoning
         if route == "complex_reasoning":
-            code_keywords = ["python", "javascript", "code", "function", "algorithm", "debug"]
+            code_keywords = [
+                "python",
+                "javascript",
+                "code",
+                "function",
+                "algorithm",
+                "debug",
+            ]
             if any(kw in query_lower for kw in code_keywords):
                 return True
 
@@ -241,12 +256,9 @@ Respond with ONLY the route name (e.g., "chit_chat", "complex_reasoning", "rag_q
                     "model": model,
                     "prompt": classification_prompt,
                     "stream": False,
-                    "options": {
-                        "temperature": 0.1,
-                        "num_predict": 20
-                    }
+                    "options": {"temperature": 0.1, "num_predict": 20},
                 },
-                timeout=10
+                timeout=10,
             )
 
             if response.status_code == 200:

@@ -9,12 +9,11 @@ Handles query routing to appropriate handlers based on classification:
 - other: Web search, Wikipedia, tool use (Local Agent)
 """
 
-import json
 import re
-from typing import Any, Callable, Optional
 
 try:
     from openai import OpenAI
+
     OPENAI_AVAILABLE = True
 except ImportError:
     OPENAI_AVAILABLE = False
@@ -22,6 +21,7 @@ except ImportError:
 
 try:
     import requests
+
     REQUESTS_AVAILABLE = True
 except ImportError:
     REQUESTS_AVAILABLE = False
@@ -29,8 +29,12 @@ except ImportError:
 from .rag_search import RAGSearchFunction
 from .router import Router
 from .tools import (
-    RealWorldTools, get_tools, get_live_data,
-    web_search, get_news, get_stock, get_crypto, wikipedia
+    RealWorldTools,
+    web_search,
+    get_news,
+    get_stock,
+    get_crypto,
+    wikipedia,
 )
 
 
@@ -69,7 +73,9 @@ class RouterAgent:
 
         # Initialize conversation history
         self.history = []
-        self.max_history = config.get("agent", {}).get("memory", {}).get("max_history", 20)
+        self.max_history = (
+            config.get("agent", {}).get("memory", {}).get("max_history", 20)
+        )
 
         # Handler mapping
         self.handlers = {
@@ -108,7 +114,7 @@ class RouterAgent:
             "response": result.get("response", "I'm not sure how to respond."),
             "route": route,
             "model": result.get("model", "unknown"),
-            "metadata": result.get("metadata", {})
+            "metadata": result.get("metadata", {}),
         }
 
     def _sync_location_from_rag(self):
@@ -141,14 +147,12 @@ Keep responses short, warm, and conversational.
 You enjoy chatting and helping people."""
 
         response = self._call_ollama(
-            prompt=query,
-            system=system_prompt,
-            config=llm_config
+            prompt=query, system=system_prompt, config=llm_config
         )
 
         return {
             "response": response,
-            "model": llm_config.get("model_name", "llama3.1:8b")
+            "model": llm_config.get("model_name", "llama3.1:8b"),
         }
 
     def _handle_complex_reasoning(self, query: str, **kwargs) -> dict:
@@ -166,15 +170,13 @@ For math problems, show your work step by step.
 For analysis tasks, consider multiple perspectives."""
 
         response = self._call_openai_compatible(
-            prompt=query,
-            system=system_prompt,
-            config=llm_config
+            prompt=query, system=system_prompt, config=llm_config
         )
 
         return {
             "response": response,
             "model": llm_config.get("model_name", "claude-sonnet-4-5-20250929"),
-            "metadata": {"source": "cloud"}
+            "metadata": {"source": "cloud"},
         }
 
     def _handle_rag_query(self, query: str, **kwargs) -> dict:
@@ -210,7 +212,11 @@ For analysis tasks, consider multiple perspectives."""
             if "content" in result:
                 context_parts.append(result["content"])
 
-        context_str = "\n".join(context_parts) if context_parts else "No relevant information found."
+        context_str = (
+            "\n".join(context_parts)
+            if context_parts
+            else "No relevant information found."
+        )
 
         # Generate response with context
         system_prompt = f"""You are Reachy, a personal assistant with access to stored knowledge.
@@ -222,15 +228,13 @@ Use this knowledge to answer the user's question. If the knowledge doesn't conta
 say you don't have that information stored yet."""
 
         response = self._call_ollama(
-            prompt=query,
-            system=system_prompt,
-            config=llm_config
+            prompt=query, system=system_prompt, config=llm_config
         )
 
         return {
             "response": response,
             "model": llm_config.get("model_name", "llama3.1:8b"),
-            "metadata": {"rag_results": len(search_results)}
+            "metadata": {"rag_results": len(search_results)},
         }
 
     def _handle_remember(self, query: str, match: re.Match) -> dict:
@@ -250,15 +254,18 @@ say you don't have that information stored yet."""
                 return {
                     "response": f"I'll remember that your name is {name}!",
                     "model": "local",
-                    "metadata": {"stored": "name"}
+                    "metadata": {"stored": "name"},
                 }
 
         # Check for location (city, state, or "I live in")
-        elif any(word in query_lower for word in ["live in", "from", "located in", "location is"]):
+        elif any(
+            word in query_lower
+            for word in ["live in", "from", "located in", "location is"]
+        ):
             # Extract location
             loc_match = re.search(
                 r"(?:live in|from|located in|location is)\s+(.+?)(?:\.|$|,)",
-                query_lower
+                query_lower,
             )
             if loc_match:
                 location = loc_match.group(1).strip().title()
@@ -272,7 +279,7 @@ say you don't have that information stored yet."""
                 return {
                     "response": f"Got it! I'll remember you're in {location}. That's in the {timezone} timezone. The current time there is {current_time}.",
                     "model": "local",
-                    "metadata": {"stored": "location", "timezone": timezone}
+                    "metadata": {"stored": "location", "timezone": timezone},
                 }
 
         elif "favorite" in query_lower:
@@ -284,7 +291,7 @@ say you don't have that information stored yet."""
                 return {
                     "response": f"Got it! I'll remember that your favorite {category} is {value}.",
                     "model": "local",
-                    "metadata": {"stored": f"favorite_{category}"}
+                    "metadata": {"stored": f"favorite_{category}"},
                 }
 
         # Generic remember
@@ -294,10 +301,12 @@ say you don't have that information stored yet."""
         return {
             "response": f"I'll remember that: {to_remember}",
             "model": "local",
-            "metadata": {"stored": "memory"}
+            "metadata": {"stored": "memory"},
         }
 
-    def _handle_image_understanding(self, query: str, image: bytes = None, **kwargs) -> dict:
+    def _handle_image_understanding(
+        self, query: str, image: bytes = None, **kwargs
+    ) -> dict:
         """
         Handle vision queries with local LLaVA model.
 
@@ -310,13 +319,14 @@ say you don't have that information stored yet."""
         if not image:
             return {
                 "response": "I don't have access to a camera image right now. Please make sure the camera is enabled.",
-                "model": llm_config.get("model_name", "llava:13b")
+                "model": llm_config.get("model_name", "llava:13b"),
             }
 
         # Check if asking about clock/time in image
-        is_clock_query = any(word in query_lower for word in [
-            "clock", "time", "watch", "correct time", "right time"
-        ])
+        is_clock_query = any(
+            word in query_lower
+            for word in ["clock", "time", "watch", "correct time", "right time"]
+        )
 
         if is_clock_query:
             # First, use LLaVA to read the clock
@@ -328,12 +338,13 @@ If you can't see a clock, say 'no clock visible'."""
                 prompt=clock_prompt,
                 image=image,
                 system="You are a vision assistant. Read clocks accurately.",
-                config=llm_config
+                config=llm_config,
             )
 
             # Extract time from response
             import re
-            time_match = re.search(r'(\d{1,2}:\d{2}\s*(?:AM|PM|am|pm)?)', clock_reading)
+
+            time_match = re.search(r"(\d{1,2}:\d{2}\s*(?:AM|PM|am|pm)?)", clock_reading)
 
             if time_match:
                 observed_time = time_match.group(1)
@@ -353,13 +364,13 @@ If you can't see a clock, say 'no clock visible'."""
                 return {
                     "response": response,
                     "model": llm_config.get("model_name", "llava:13b"),
-                    "metadata": {"vision": True, "clock_validation": validation}
+                    "metadata": {"vision": True, "clock_validation": validation},
                 }
             else:
                 return {
                     "response": f"I looked at the image: {clock_reading}",
                     "model": llm_config.get("model_name", "llava:13b"),
-                    "metadata": {"vision": True}
+                    "metadata": {"vision": True},
                 }
 
         # Standard vision query
@@ -368,16 +379,13 @@ Describe what you see accurately and helpfully.
 If asked about specific objects or people, focus on those."""
 
         response = self._call_ollama_vision(
-            prompt=query,
-            image=image,
-            system=system_prompt,
-            config=llm_config
+            prompt=query, image=image, system=system_prompt, config=llm_config
         )
 
         return {
             "response": response,
             "model": llm_config.get("model_name", "llava:13b"),
-            "metadata": {"vision": True}
+            "metadata": {"vision": True},
         }
 
     def _handle_other(self, query: str, **kwargs) -> dict:
@@ -390,7 +398,9 @@ If asked about specific objects or people, focus on those."""
         query_lower = query.lower()
 
         # Check for TIME queries - use real tools
-        if any(word in query_lower for word in ["what time", "current time", "time is it"]):
+        if any(
+            word in query_lower for word in ["what time", "current time", "time is it"]
+        ):
             time_info = self.tools.get_current_time()
 
             if self.tools.user_location:
@@ -401,18 +411,20 @@ If asked about specific objects or people, focus on those."""
             return {
                 "response": response,
                 "model": "tools",
-                "metadata": {"tool": "time", "data": time_info}
+                "metadata": {"tool": "time", "data": time_info},
             }
 
         # Check for DATE queries
-        if any(word in query_lower for word in ["what date", "today's date", "what day"]):
+        if any(
+            word in query_lower for word in ["what date", "today's date", "what day"]
+        ):
             date_info = self.tools.get_current_date()
             response = f"Today is {date_info['day']}, {date_info['date']}."
 
             return {
                 "response": response,
                 "model": "tools",
-                "metadata": {"tool": "date", "data": date_info}
+                "metadata": {"tool": "date", "data": date_info},
             }
 
         # Check for WEATHER queries
@@ -431,7 +443,9 @@ If asked about specific objects or people, focus on those."""
                 if not self.tools.user_location:
                     response = "I don't know your location yet. Tell me where you live, and I can get the weather for you!"
                 else:
-                    response = f"Sorry, I couldn't get the weather: {weather_info['error']}"
+                    response = (
+                        f"Sorry, I couldn't get the weather: {weather_info['error']}"
+                    )
             else:
                 response = (
                     f"Weather in {weather_info['location']}:\n"
@@ -444,18 +458,23 @@ If asked about specific objects or people, focus on those."""
             return {
                 "response": response,
                 "model": "tools",
-                "metadata": {"tool": "weather", "data": weather_info}
+                "metadata": {"tool": "weather", "data": weather_info},
             }
 
         # Check for STOCK queries
         if any(word in query_lower for word in ["stock", "share price", "stock price"]):
             # Extract ticker symbol
-            import re
-            ticker_match = re.search(r'\b([A-Z]{1,5})\b', query.upper())
+            ticker_match = re.search(r"\b([A-Z]{1,5})\b", query.upper())
             common_names = {
-                "apple": "AAPL", "google": "GOOGL", "amazon": "AMZN",
-                "microsoft": "MSFT", "tesla": "TSLA", "nvidia": "NVDA",
-                "meta": "META", "facebook": "META", "netflix": "NFLX"
+                "apple": "AAPL",
+                "google": "GOOGL",
+                "amazon": "AMZN",
+                "microsoft": "MSFT",
+                "tesla": "TSLA",
+                "nvidia": "NVDA",
+                "meta": "META",
+                "facebook": "META",
+                "netflix": "NFLX",
             }
 
             symbol = None
@@ -470,8 +489,10 @@ If asked about specific objects or people, focus on those."""
             if symbol:
                 stock_info = get_stock(symbol)
                 if "error" not in stock_info:
-                    change = float(stock_info['price']) - float(stock_info['previous_close'])
-                    change_pct = (change / float(stock_info['previous_close'])) * 100
+                    change = float(stock_info["price"]) - float(
+                        stock_info["previous_close"]
+                    )
+                    change_pct = (change / float(stock_info["previous_close"])) * 100
                     direction = "up" if change > 0 else "down"
                     response = (
                         f"{stock_info['symbol']} is currently ${stock_info['price']:.2f} "
@@ -486,11 +507,21 @@ If asked about specific objects or people, focus on those."""
             return {
                 "response": response,
                 "model": "tools",
-                "metadata": {"tool": "stock"}
+                "metadata": {"tool": "stock"},
             }
 
         # Check for CRYPTO queries
-        if any(word in query_lower for word in ["bitcoin", "crypto", "ethereum", "btc", "eth", "cryptocurrency"]):
+        if any(
+            word in query_lower
+            for word in [
+                "bitcoin",
+                "crypto",
+                "ethereum",
+                "btc",
+                "eth",
+                "cryptocurrency",
+            ]
+        ):
             coin = "bitcoin"
             if "ethereum" in query_lower or "eth" in query_lower:
                 coin = "ethereum"
@@ -504,11 +535,14 @@ If asked about specific objects or people, focus on those."""
             return {
                 "response": response,
                 "model": "tools",
-                "metadata": {"tool": "crypto"}
+                "metadata": {"tool": "crypto"},
             }
 
         # Check for NEWS queries
-        if any(word in query_lower for word in ["news", "headlines", "what's happening", "current events"]):
+        if any(
+            word in query_lower
+            for word in ["news", "headlines", "what's happening", "current events"]
+        ):
             topic = None
             # Extract topic after "news about"
             topic_match = re.search(r"news (?:about|on|for) (.+?)(?:\?|$)", query_lower)
@@ -527,11 +561,14 @@ If asked about specific objects or people, focus on those."""
             return {
                 "response": response,
                 "model": "tools",
-                "metadata": {"tool": "news", "count": len(news_results)}
+                "metadata": {"tool": "news", "count": len(news_results)},
             }
 
         # Check for WIKIPEDIA queries
-        if any(word in query_lower for word in ["wikipedia", "wiki", "what is", "who is", "tell me about"]):
+        if any(
+            word in query_lower
+            for word in ["wikipedia", "wiki", "what is", "who is", "tell me about"]
+        ):
             # Extract topic
             topic_patterns = [
                 r"wikipedia (?:for |about )?(.+?)(?:\?|$)",
@@ -556,7 +593,7 @@ If asked about specific objects or people, focus on those."""
                     # Fall back to web search
                     search_results = web_search(topic)
                     if search_results and "error" not in search_results[0]:
-                        response = f"I couldn't find a Wikipedia article, but here's what I found:\n\n"
+                        response = "I couldn't find a Wikipedia article, but here's what I found:\n\n"
                         for r in search_results[:3]:
                             response += f"• {r['title']}: {r['snippet']}\n"
                     else:
@@ -567,13 +604,15 @@ If asked about specific objects or people, focus on those."""
             return {
                 "response": response,
                 "model": "tools",
-                "metadata": {"tool": "wikipedia"}
+                "metadata": {"tool": "wikipedia"},
             }
 
         # Check for general SEARCH queries
         if any(word in query_lower for word in ["search", "look up", "find", "google"]):
             # Extract search query
-            search_match = re.search(r"(?:search|look up|find|google) (?:for )?(.+?)(?:\?|$)", query_lower)
+            search_match = re.search(
+                r"(?:search|look up|find|google) (?:for )?(.+?)(?:\?|$)", query_lower
+            )
 
             if search_match:
                 search_query = search_match.group(1).strip()
@@ -591,7 +630,7 @@ If asked about specific objects or people, focus on those."""
             return {
                 "response": response,
                 "model": "tools",
-                "metadata": {"tool": "search"}
+                "metadata": {"tool": "search"},
             }
 
         # Default handling with LLM
@@ -600,14 +639,12 @@ Answer the user's question to the best of your ability.
 If you don't know something, say so honestly."""
 
         response = self._call_ollama(
-            prompt=query,
-            system=system_prompt,
-            config=llm_config
+            prompt=query, system=system_prompt, config=llm_config
         )
 
         return {
             "response": response,
-            "model": llm_config.get("model_name", "llama3.1:8b")
+            "model": llm_config.get("model_name", "llama3.1:8b"),
         }
 
     def _call_ollama(self, prompt: str, system: str, config: dict) -> str:
@@ -626,19 +663,23 @@ If you don't know something, say so honestly."""
                     "model": model,
                     "messages": [
                         {"role": "system", "content": system},
-                        {"role": "user", "content": prompt}
+                        {"role": "user", "content": prompt},
                     ],
                     "stream": False,
                     "options": {
                         "temperature": temperature,
-                        "num_predict": config.get("max_tokens", 1024)
-                    }
+                        "num_predict": config.get("max_tokens", 1024),
+                    },
                 },
-                timeout=60
+                timeout=60,
             )
 
             if response.status_code == 200:
-                return response.json().get("message", {}).get("content", "No response generated")
+                return (
+                    response.json()
+                    .get("message", {})
+                    .get("content", "No response generated")
+                )
             else:
                 return f"Error calling Ollama: {response.status_code}"
 
@@ -647,7 +688,9 @@ If you don't know something, say so honestly."""
         except Exception as e:
             return f"Error: {str(e)}"
 
-    def _call_ollama_vision(self, prompt: str, image: bytes, system: str, config: dict) -> str:
+    def _call_ollama_vision(
+        self, prompt: str, image: bytes, system: str, config: dict
+    ) -> str:
         """Call local Ollama vision model (LLaVA)."""
         import base64
 
@@ -667,23 +710,23 @@ If you don't know something, say so honestly."""
                     "model": model,
                     "messages": [
                         {"role": "system", "content": system},
-                        {
-                            "role": "user",
-                            "content": prompt,
-                            "images": [image_b64]
-                        }
+                        {"role": "user", "content": prompt, "images": [image_b64]},
                     ],
                     "stream": False,
                     "options": {
                         "temperature": config.get("temperature", 0.5),
-                        "num_predict": config.get("max_tokens", 2048)
-                    }
+                        "num_predict": config.get("max_tokens", 2048),
+                    },
                 },
-                timeout=120
+                timeout=120,
             )
 
             if response.status_code == 200:
-                return response.json().get("message", {}).get("content", "No response generated")
+                return (
+                    response.json()
+                    .get("message", {})
+                    .get("content", "No response generated")
+                )
             else:
                 return f"Error calling LLaVA: {response.status_code}"
 
@@ -698,17 +741,17 @@ If you don't know something, say so honestly."""
         try:
             client = OpenAI(
                 base_url=config.get("base_url", "https://api.anthropic.com/v1"),
-                api_key=config.get("api_key", "")
+                api_key=config.get("api_key", ""),
             )
 
             response = client.chat.completions.create(
                 model=config.get("model_name", "claude-sonnet-4-5-20250929"),
                 messages=[
                     {"role": "system", "content": system},
-                    {"role": "user", "content": prompt}
+                    {"role": "user", "content": prompt},
                 ],
                 temperature=config.get("temperature", 0.3),
-                max_tokens=config.get("max_tokens", 4096)
+                max_tokens=config.get("max_tokens", 4096),
             )
 
             return response.choices[0].message.content
@@ -721,15 +764,11 @@ If you don't know something, say so honestly."""
 
     def _add_to_history(self, query: str, response: str, route: str):
         """Add interaction to conversation history."""
-        self.history.append({
-            "query": query,
-            "response": response,
-            "route": route
-        })
+        self.history.append({"query": query, "response": response, "route": route})
 
         # Trim history if needed
         if len(self.history) > self.max_history:
-            self.history = self.history[-self.max_history:]
+            self.history = self.history[-self.max_history :]
 
     def get_history(self) -> list[dict]:
         """Get conversation history."""
