@@ -4,7 +4,8 @@ Quick test of live data tools - run this to verify real-time data works.
 """
 
 import sys
-sys.path.insert(0, '/Users/ghost/reachy-personal-assistant')
+
+sys.path.insert(0, "/Users/ghost/reachy-personal-assistant")
 
 from functions.tools import (
     get_current_time,
@@ -14,8 +15,9 @@ from functions.tools import (
     get_news,
     get_stock,
     get_crypto,
-    wikipedia
+    wikipedia,
 )
+
 
 def test_all():
     print("=" * 60)
@@ -83,6 +85,7 @@ def test_all():
     print("\n" + "=" * 60)
     print("  ALL TESTS COMPLETE")
     print("=" * 60)
+
 
 if __name__ == "__main__":
     test_all()
